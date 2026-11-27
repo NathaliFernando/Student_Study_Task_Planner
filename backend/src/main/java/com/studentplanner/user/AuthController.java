@@ -40,7 +40,6 @@ public class AuthController {
     public ResponseEntity<?> register(@RequestBody Credentials credentials) {
         String email = normalizeEmail(credentials.email());
         String password = credentials.password();
-
         if (email == null || !EMAIL_PATTERN.matcher(email).matches()) {
             return ResponseEntity.badRequest().body(Map.of("message", "Enter a valid email address."));
         }
@@ -50,7 +49,6 @@ public class AuthController {
         if (users.existsByEmailIgnoreCase(email)) {
             return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("message", "An account with this email already exists."));
         }
-
         users.save(new User(email, passwordEncoder.encode(password)));
         return ResponseEntity.status(HttpStatus.CREATED).body(Map.of("message", "Account created. You can now log in."));
     }
@@ -60,7 +58,6 @@ public class AuthController {
             HttpServletRequest request, jakarta.servlet.http.HttpServletResponse response) {
         String email = normalizeEmail(credentials.email());
         String password = credentials.password();
-
         if (email == null || password == null) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("message", "Invalid email or password."));
         }
@@ -74,9 +71,10 @@ public class AuthController {
         SecurityContext context = SecurityContextHolder.createEmptyContext();
         context.setAuthentication(authentication);
         SecurityContextHolder.setContext(context);
-        request.getSession(true);
-        securityContextRepository.saveContext(context, request, response);
 
+        request.getSession(true);
+        request.changeSessionId();
+        securityContextRepository.saveContext(context, request, response);
         return ResponseEntity.ok(Map.of("email", user.getEmail()));
     }
 
@@ -89,9 +87,7 @@ public class AuthController {
     public ResponseEntity<Void> logout(HttpServletRequest request) {
         SecurityContextHolder.clearContext();
         var session = request.getSession(false);
-        if (session != null) {
-            session.invalidate();
-        }
+        if (session != null) session.invalidate();
         return ResponseEntity.noContent().build();
     }
 
