@@ -1,116 +1,48 @@
-﻿/*
-/*
-====================================================
-SMART STUDY PLANNER - LOGIN PAGE MODULE
-====================================================
-
-Purpose:
-Handles user registration and login from the
-landing page before redirecting users to
-the main dashboard.
-
-Author: Fernando Nathali
-=========================================================
-*/
-
-if (localStorage.getItem("currentUser")) {
-    window.location.href = "dashboard.html";
+"use strict";
+const LOGIN_API_BASE = (window.STUDENT_PLANNER_API_URL || "http://localhost:8080/api").replace(/\/$/, "");
+let csrfToken = null;
+async function getCsrfToken() {
+    const response = await fetch(`${LOGIN_API_BASE}/auth/csrf`, { credentials: "include" });
+    if (!response.ok) throw new Error("Could not start a secure session.");
+    csrfToken = (await response.json()).token;
+    return csrfToken;
 }
-
-// Registers a new user account.
-function register() {
-
-    const email =
-        document.getElementById("email").value;
-
-    const password =
-        document.getElementById("password").value;
-
-    const confirmPassword =
-        document.getElementById("confirmPassword").value;
-
-    const message =
-        document.getElementById("loginMessage");
-
-    if (password !== confirmPassword) {
-
-        message.textContent =
-            "Passwords do not match";
-
-        message.style.color = "red";
-
-        return;
-
-    }
-
-    const users =
-        JSON.parse(localStorage.getItem("users"))
-        || {};
-
-    if (users[email]) {
-
-        message.textContent =
-            "User already exists";
-
-        message.style.color = "orange";
-
-        return;
-
-    }
-
-    users[email] = {
-        password: password
-    };
-
-    localStorage.setItem(
-        "users",
-        JSON.stringify(users)
-    );
-
-    message.textContent =
-        "Registration successful";
-
-    message.style.color = "lightgreen";
-
+async function authRequest(path, body) {
+    if (!csrfToken) await getCsrfToken();
+    const response = await fetch(`${LOGIN_API_BASE}${path}`, {
+        method: "POST", credentials: "include",
+        headers: { "Content-Type": "application/json", "X-XSRF-TOKEN": csrfToken },
+        body: JSON.stringify(body)
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.message || "Request failed.");
+    return data;
 }
-
-// Authenticates an existing user and
-// redirects to the dashboard.
-function login() {
-
-    const email =
-        document.getElementById("email").value;
-
-    const password =
-        document.getElementById("password").value;
-
-    const message =
-        document.getElementById("loginMessage");
-
-    const users =
-        JSON.parse(localStorage.getItem("users"))
-        || {};
-
-    if (
-        !users[email] ||
-        users[email].password !== password
-    ) {
-
-        message.textContent =
-            "Invalid credentials";
-
-        message.style.color = "red";
-
-        return;
-
-    }
-
-    localStorage.setItem(
-        "currentUser",
-        email
-    );
-
-    window.location.href =
-        "dashboard.html";
-
+function showLoginMessage(message, color) {
+    const element = document.getElementById("loginMessage");
+    element.textContent = message;
+    element.style.color = color;
+}
+async function register() {
+    const email = document.getElementById("email").value.trim();
+    const password = document.getElementById("password").value;
+    const confirmPassword = document.getElementById("confirmPassword").value;
+    if (!email || !password) return showLoginMessage("Enter your email and password.", "red");
+    if (password !== confirmPassword) return showLoginMessage("Passwords do not match.", "red");
+    try {
+        await authRequest("/auth/register", { email, password });
+        showLoginMessage("Account created. You can now log in.", "green");
+        document.getElementById("password").value = "";
+        document.getElementById("confirmPassword").value = "";
+    } catch (error) { showLoginMessage(error.message, "red"); }
+}
+async function login() {
+    const email = document.getElementById("email").value.trim();
+    const password = document.getElementById("password").value;
+    try {
+        const data = await authRequest("/auth/login", { email, password });
+        // This is a UI hint only; the server session cookie authenticates API requests.
+        localStorage.setItem("currentUser", data.email);
+        window.location.href = "dashboard.html";
+    } catch (error) { showLoginMessage(error.message, "red"); }
 }
