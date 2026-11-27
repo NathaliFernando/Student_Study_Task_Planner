@@ -4,74 +4,45 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.security.Principal;
 import java.util.List;
 
 @RestController
 @RequestMapping("/api/tasks")
-@CrossOrigin(origins = "*")
 public class TaskController {
-
     private final TaskService taskService;
 
     public TaskController(TaskService taskService) {
         this.taskService = taskService;
     }
 
-    // Get all tasks
     @GetMapping
-    public List<Task> getAllTasks() {
-        return taskService.getAllTasks();
+    public List<Task> getAllTasks(Principal principal) {
+        return taskService.getAllTasks(principal.getName());
     }
 
-    // Get one task
     @GetMapping("/{id}")
-    public ResponseEntity<Task> getTaskById(@PathVariable Long id) {
-
-        Task task = taskService.getTaskById(id);
-
-        if (task == null) {
-            return ResponseEntity.notFound().build();
-        }
-
-        return ResponseEntity.ok(task);
+    public ResponseEntity<Task> getTaskById(@PathVariable Long id, Principal principal) {
+        Task task = taskService.getTaskById(id, principal.getName());
+        return task == null ? ResponseEntity.notFound().build() : ResponseEntity.ok(task);
     }
 
-    // Create a task
     @PostMapping
-    public ResponseEntity<Task> createTask(@RequestBody Task task) {
-
-        Task createdTask = taskService.createTask(task);
-
-        return ResponseEntity
-                .status(HttpStatus.CREATED)
-                .body(createdTask);
+    public ResponseEntity<Task> createTask(@RequestBody Task task, Principal principal) {
+        Task createdTask = taskService.createTask(task, principal.getName());
+        return ResponseEntity.status(HttpStatus.CREATED).body(createdTask);
     }
 
-    // Update a task
     @PutMapping("/{id}")
-    public ResponseEntity<Task> updateTask(
-            @PathVariable Long id,
-            @RequestBody Task task) {
-
-        Task updatedTask = taskService.updateTask(id, task);
-
-        if (updatedTask == null) {
-            return ResponseEntity.notFound().build();
-        }
-
-        return ResponseEntity.ok(updatedTask);
+    public ResponseEntity<Task> updateTask(@PathVariable Long id,
+            @RequestBody Task task, Principal principal) {
+        Task updatedTask = taskService.updateTask(id, task, principal.getName());
+        return updatedTask == null ? ResponseEntity.notFound().build() : ResponseEntity.ok(updatedTask);
     }
 
-    // Delete a task
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteTask(@PathVariable Long id) {
-
-        boolean deleted = taskService.deleteTask(id);
-
-        if (!deleted) {
-            return ResponseEntity.notFound().build();
-        }
-
-        return ResponseEntity.noContent().build();
+    public ResponseEntity<Void> deleteTask(@PathVariable Long id, Principal principal) {
+        boolean deleted = taskService.deleteTask(id, principal.getName());
+        return deleted ? ResponseEntity.noContent().build() : ResponseEntity.notFound().build();
     }
 }
