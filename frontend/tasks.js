@@ -117,7 +117,7 @@ async function toggleTaskCompleted(task) {
     };
 
     try {
-        const response = await fetch(`http://localhost:8080/api/tasks/${task.id}`, {
+        const response = await apiFetch(`http://localhost:8080/api/tasks/${task.id}`, {
             method: "PUT",
             headers: {
                 "Content-Type": "application/json"
@@ -146,7 +146,7 @@ async function toggleTaskCompleted(task) {
 // Removes the selected task from the Task List.
 async function deleteTask(task) {
     try {
-        const response = await fetch(`http://localhost:8080/api/tasks/${task.id}`, {
+        const response = await apiFetch(`http://localhost:8080/api/tasks/${task.id}`, {
             method: "DELETE"
         });
 
