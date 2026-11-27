@@ -1,5 +1,6 @@
 package com.studentplanner.task;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.studentplanner.user.User;
 import jakarta.persistence.*;
 
@@ -8,7 +9,6 @@ public class Task {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long taskId;
-
     private String title;
     private String course;
     private String taskType;
@@ -17,12 +17,12 @@ public class Task {
     private String priority;
     private String status;
 
+    @JsonIgnore
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "user_id", nullable = false)
     private User owner;
 
     public Task() {}
-
     public Long getTaskId() { return taskId; }
     public void setTaskId(Long taskId) { this.taskId = taskId; }
     public String getTitle() { return title; }
