@@ -149,7 +149,7 @@ async function addTask(event) {
     };
 
     try {
-        const response = await fetch("http://localhost:8080/api/tasks", {
+        const response = await apiFetch("http://localhost:8080/api/tasks", {
             method: "POST",
             headers: {
                 "Content-Type": "application/json"
@@ -480,7 +480,7 @@ async function saveEditedTask() {
     };
 
     try {
-        const response = await fetch(
+        const response = await apiFetch(
             `http://localhost:8080/api/tasks/${task.id}`,
             {
                 method: "PUT",
@@ -600,6 +600,9 @@ document.addEventListener("click", event => {
 // Application Initialization
 // -------------------------------------------------
 document.addEventListener("DOMContentLoaded", async () => {
+
+    const authenticated = await verifySession();
+    if (!authenticated) return;
 
     if (typeof updateCurrentUserUI === "function") {
         updateCurrentUserUI();
